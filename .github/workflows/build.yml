@@ -1,0 +1,42 @@
+name: build
+permissions:
+  contents: read
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, name: vTimer-mac }
+          - { os: windows-latest, name: vTimer-windows }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run pytest
+      - run: uv run pyinstaller --noconfirm vtimer.spec
+      - name: Windows版のウィンドウが開くか確認
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process dist/vTimer.exe
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            $titles = @((Get-Process vTimer -ErrorAction SilentlyContinue).MainWindowTitle | Where-Object { $_ })
+            if ($titles) { break }
+          }
+          Stop-Process -Name vTimer -Force -ErrorAction SilentlyContinue
+          if ($titles -notcontains 'vTimer') { throw "ウィンドウが開きません: $titles" }
+      # .app内のシンボリックリンクと実行権限を保つためzipにする
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/vTimer.app vTimer-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.os == 'macOS' && 'vTimer-mac.zip' || 'dist/vTimer.exe' }}
+          if-no-files-found: error

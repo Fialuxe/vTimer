@@ -1,0 +1,16 @@
+[project]
+name = "vtimer"
+version = "0.1.0"
+description = "仮想カメラに発表タイマーを映すアプリ"
+readme = "README.md"
+license = "GPL-2.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy", "pyside6-essentials", "pyvirtualcam"]
+
+[dependency-groups]
+dev = ["pyinstaller", "pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
